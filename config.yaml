@@ -1,0 +1,54 @@
+# KITTI LiDAR + Camera Sensor Fusion Configuration
+
+data:
+  root: data/kitti
+  # Relative to data/root — KITTI raw or synced+rectified layout
+  sequence: demo
+  image_subdir: image_2
+  lidar_subdir: velodyne
+  calib_file: calib.txt
+  label_subdir: label_2   # optional ground-truth for accuracy eval
+
+model:
+  # ultralytics YOLO (YOLOv5/v8 compatible weights)
+  weights: yolov8n.pt
+  conf_threshold: 0.35
+  iou_threshold: 0.45
+  # KITTI-relevant classes mapped from COCO
+  target_classes:
+    - car
+    - truck
+    - bus
+    - motorcycle
+    - bicycle
+    - person
+
+fusion:
+  # Robust depth from LiDAR points inside each bbox ROI
+  depth_method: mode          # mode | percentile | median
+  depth_percentile: 30        # used when depth_method=percentile
+  min_points_per_box: 5
+  bbox_margin: 2              # expand box before shrink
+  bbox_shrink: 0.25           # shrink toward center (reject edges)
+  bottom_crop: 0.35           # drop lower box fraction (road returns)
+  min_depth: 1.0
+  max_depth: 80.0
+
+evaluation:
+  # Match detections to GT by 2D IoU
+  iou_match_threshold: 0.3
+  # Depth error buckets (meters)
+  depth_error_bins: [0.5, 1.0, 2.0, 5.0]
+
+output:
+  dir: outputs
+  save_overlays: true
+  save_metrics: true
+  show_plots: false
+
+demo:
+  # Synthetic KITTI-like scene for offline testing without download
+  num_frames: 5
+  image_width: 1242
+  image_height: 375
+  num_lidar_points: 20000
